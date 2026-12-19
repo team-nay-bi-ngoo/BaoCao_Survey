@@ -6,7 +6,7 @@
 - **Nhân (TV1):** AI & Thị giác máy tính trên Jetson Nano (Nhận diện khuôn mặt, Chống giả mạo)
 - **Khánh (TV2):** Giao tiếp USB Serial Jetson Nano ↔ Arduino Uno & Đo độ trễ hệ thống
 - **Đức Anh (TV3):** Module đọc thẻ RFID (MFRC522), Quản lý thẻ & Nhật ký ra vào SQLite
-- **Tuyết (TV4):** Module chấp hành khóa (Servo MG90S, nút Exit), Kết nối phần cứng & Cấp nguồn hệ thống
+- **Tuyết (TV4):** Module chấp hành khóa (Servo MG90S), Kết nối phần cứng & Cấp nguồn hệ thống
 
 **Kho mã nguồn GitHub:**
 - Lõi AI & Điều khiển thông minh (Jetson): `https://github.com/team-nay-bi-ngoo/Smart-Lock-Brain`
@@ -38,7 +38,7 @@ Mọi phép đo thực nghiệm đều phải thực hiện **cùng một điề
 | **FR-04** | Mở cửa bằng thẻ RFID (MFRC522) | Đọc đúng `≥ 98%`; từ chối thẻ lạ & thẻ Master `100%` | **Đức Anh (TV3)** | RFID & Nhật ký SQLite | **Đã đọc được UID lên terminal Jetson**; chờ đo 100 lần |
 | **FR-05** | Giao tiếp Jetson ↔ Arduino có kiểm lỗi | `115200 baud`, CRC-8 + ACK; kết nối lại `≤ 3 s`; `0` lỗi / `1.000` khung | **Khánh (TV2)** | Giao tiếp USB Serial | **Đã test Serial Jetson ↔ Arduino**; đã hoàn thiện code binary CRC-8 & `UsbLink`, chờ đo |
 | **FR-06** | Nhật ký ra vào (SQLite) | Ghi `100%` sự kiện (thời gian, tên, phương thức, UID, kết quả); `≥ 10.000` bản ghi | **Đức Anh (TV3)** | RFID & Nhật ký SQLite | **Đã hoàn thiện module SQLite** (`access_history.db`) & pass unit test |
-| **FR-07** | Đóng/mở chốt MG90S, tự khóa, nút Exit | Mở `≤ 0,5 s`; tự khóa sau `5 s` (`millis()`); nút Exit độc lập | **Tuyết (TV4)** | Phần cứng & Servo | **Đã test servo MG90S & tự khóa 5 s**; đã thêm nút Exit vào firmware |
+| **FR-07** | Đóng/mở chốt MG90S và tự khóa sau 5 s | Mở `≤ 0,5 s`; tự động khóa lại sau `5 s` (`millis()`) độc lập với Jetson | **Tuyết (TV4)** | Phần cứng & Servo | **Đã test servo MG90S & tự khóa 5 s** |
 | **NFR-01** | Độ trễ toàn trình (thấy mặt / quẹt thẻ → chốt quay) | Khuôn mặt `≤ 1,5 s`; Thẻ `≤ 0,8 s` (trung bình & p95) | **Khánh (TV2)** | Giao tiếp & Tối ưu độ trễ | **Chưa đo thực nghiệm** (chờ ghép toàn hệ thống) |
 | **NFR-02** | Hoạt động liên tục ổn định | `8 giờ` liên tục không treo, không rò RAM | **Cả nhóm** | Tích hợp & Kiểm thử | **Chưa đo thực nghiệm** |
 | **NFR-03** | An toàn khi mất liên lạc (Fail-secure) | Mất tín hiệu Jetson `> 2 s` → Arduino tự khóa ngay | **Tuyết (TV4)** | Phần cứng & Firmware an toàn | **Đã cài đặt watchdog 2 s** trong firmware; chờ test rút USB |
@@ -89,14 +89,14 @@ Thay vì chạy toàn bộ trên một vi điều khiển yếu (không đủ s�
 ```text
 [Camera USB 640x480] ──► [JETSON NANO (Master - Nguồn chính)] ◄══ USB Serial (115200, CRC-8) ══► [ARDUINO UNO (Slave - Real-time I/O)]
                                │                                                                      ├── SPI (3.3V Arduino) ◄── [MFRC522 RFID]
-                               ├── AI Pipeline (YOLOv4-tiny-3l + MiniFASNet + SFace)                  ├── PWM (D6, 5V Uno)   ──► [Servo MG90S]
-                               ├── Quyết định mở khóa & Đăng ký Thẻ Master                            └── GPIO (D4)          ◄── [Nút nhấn Exit]
+                               ├── AI Pipeline (YOLOv4-tiny-3l + MiniFASNet + SFace)                  └── PWM (D6, 5V Uno)   ──► [Servo MG90S]
+                               ├── Quyết định mở khóa & Đăng ký Thẻ Master
                                └── Nhật ký SQLite (access_history.db)
 ```
 
 Lý do chọn kiến trúc này:
 1. **Đảm bảo xử lý AI tại biên:** Tránh độ trễ mạng (~20,3 s của giải pháp Cloud [P06]) và bảo mật dữ liệu sinh trắc học cục bộ.
-2. **Đảm bảo tính thời gian thực & an toàn (Fail-secure):** Arduino Uno tự quản lý bộ đếm 5 s (`millis()`), nút Exit độc lập và **watchdog 2 s** (nếu Jetson treo hoặc đứt cáp USB, Arduino tự động đóng chốt ngay lập tức).
+2. **Đảm bảo tính thời gian thực & an toàn (Fail-secure):** Arduino Uno tự quản lý bộ đếm 5 s (`millis()`) và **watchdog 2 s** (nếu Jetson treo hoặc đứt cáp USB, Arduino tự động đóng chốt ngay lập tức).
 
 ### 3.2. Cấu tạo bên trong của các linh kiện chính
 1. **NVIDIA Jetson Nano 4 GB (`t210ref`):** Gồm SoC Tegra X1 tích hợp CPU 4 nhân ARM Cortex-A57 (1,43 GHz), GPU NVIDIA Maxwell 128 nhân CUDA, bộ nhớ 4 GB LPDDR4 (băng thông 25,6 GB/s), chạy Ubuntu 18.04 (JetPack 4.6.1, CUDA 10.2, TensorRT 8.2.1).
@@ -126,7 +126,7 @@ So với năng lực tính toán lý thuyết đỉnh của **Jetson Nano là `4
 
 | Tiêu chí | Nhu cầu thực tế của hệ thống | Khả năng của ATmega328P [P15] | Đánh giá |
 |---|---|---|---|
-| **Chân GPIO / Ngoại vi** | 4 SPI + 1 RST (RC522) + 1 PWM (MG90S) + 1 GPIO (Exit) + 2 UART = **9 chân** | 14 GPIO (6 PWM), 1 SPI, 1 USART | **Đạt** (dùng 64%, còn dư chân mở rộng) |
+| **Chân GPIO / Ngoại vi** | 4 SPI + 1 RST (RC522) + 1 PWM (MG90S) + 2 UART = **8 chân** | 14 GPIO (6 PWM), 1 SPI, 1 USART | **Đạt** (dùng 57%, còn dư chân mở rộng) |
 | **Băng thông UART** | Khung 5–15 byte, poll 500 ms (~40 B/s ≈ 400 bps) | USART phần cứng tới `115.200 bps` | **Đạt** (<0,5% tải; truyền 15B mất ~1,3 ms) |
 | **Tốc độ SPI** | Đọc UID thẻ 4–10 byte | SPI phần cứng 4–8 MHz | **Đạt** (đọc xong < 5 ms, không chặn timer) |
 | **Bộ nhớ Flash / SRAM** | Firmware `SmartLock_Uno_Firmware` (~11 KB Flash, ~0,8 KB SRAM) | 32 KB Flash / 2 KB SRAM | **Đạt** (<40%, dùng mảng tĩnh, không `malloc`) |
@@ -171,11 +171,11 @@ Hợp nhất giao thức nhị phân theo đặc tả `Smart-Lock-Brain/docs/sma
 - **Cơ chế Thẻ Master:** Thẻ Master không bao giờ mở khóa; khi quẹt Thẻ Master, Jetson gửi `LOCK` rồi `REGISTER (30 s)` để đăng ký trực tiếp thẻ mới hoặc khuôn mặt mới tại cửa.
 - **Phân tích bảo mật RFID:** Theo nghiên cứu của de Koning Gans et al. (CARDIS 2008 [P08]), thẻ MIFARE Classic có thể bị đọc/nhân bản UID. Do đó trong bài tập lớn, danh sách trắng luôn đặt tập trung tại Jetson (không để Arduino tự quyết định), Thẻ Master được tách riêng, và hệ thống sẵn sàng mở rộng chế độ xác thực 2 yếu tố (Thẻ + Mặt).
 - **Nhật ký SQLite (`FR-06`):** Cài đặt tại `src/access/history.py` lưu vào `access_history.db` với bảng:
-  `access_history(id, timestamp, user_name, method ['FACE'|'RFID'|'EXIT_BTN'], uid, decision ['AUTHORIZED'|'DENIED'])`.
+  `access_history(id, timestamp, user_name, method ['FACE'|'RFID'], uid, decision ['AUTHORIZED'|'DENIED'])`.
 
-### 4.4. Module 4: Chấp hành Khóa MG90S, Nút Exit & An toàn (Phụ trách: Tuyết — TV4)
+### 4.4. Module 4: Chấp hành Khóa MG90S & An toàn (Phụ trách: Tuyết — TV4)
 - Firmware Arduino được module hóa gồm `SmartLock_Uno_Firmware.ino`, `config.h`, `protocol.h/.cpp`, `lock_control.h/.cpp`, `rfid_reader.h/.cpp`, điều khiển Servo MG90S qua chân `D6` (`0°` = khóa, `90°` = mở).
-- **Không dùng `delay()`:** Toàn bộ bộ định thời mở khóa `5 s`, chống dội nút nhấn Exit `D4` (`50 ms`), và bộ đếm watchdog `2 s` đều dùng `millis()` không chặn, đảm bảo không bỏ lỡ gói tin UART hay lần quẹt thẻ RFID nào.
+- **Không dùng `delay()`:** Toàn bộ bộ định thời mở khóa `5 s` và bộ đếm watchdog `2 s` đều dùng `millis()` không chặn, đảm bảo không bỏ lỡ gói tin UART hay lần quẹt thẻ RFID nào.
 - **An toàn Fail-secure (`NFR-03`):** Khởi động ở trạng thái khóa (`0°`). Khi đang mở theo lệnh Jetson mà quá `2 s` không nhận được khung hợp lệ từ Jetson, Arduino tự động đóng chốt và gửi gói `EVENT`.
 
 ---
@@ -218,7 +218,7 @@ Hợp nhất giao thức nhị phân theo đặc tả `Smart-Lock-Brain/docs/sma
 | Chống giả mạo ảnh in / điện thoại (`FR-03`) | 25 ảnh in + 25 điện thoại | 300 ± 50 lux, 0,5 m | Chặn ≥ 90% (APCER ≤ 10%) | `[Điền]` | `[Đạt / Chưa]` |
 | Đọc thẻ RFID hợp lệ / thẻ lạ (`FR-04`) | 100 hợp lệ + 100 lạ | Khoảng cách 1–3 cm | Đúng ≥ 98%; lạ chặn 100% | `[Điền]` | `[Đạt / Chưa]` |
 | Truyền khung UART CRC-8 & tự kết nối (`FR-05`) | 1.000 khung + 10 lần rút USB | 115200 baud | 0 lỗi; kết nối lại ≤ 3 s | `[Điền]` | `[Đạt / Chưa]` |
-| Tự khóa sau 5 s & Nút Exit (`FR-07`) | 30 lần mỗi loại | Nguồn 5 V trên Arduino (Jetson cấp qua USB) | 5,0 ± 0,2 s; mở ≤ 0,5 s | `[Điền]` | `[Đạt / Chưa]` |
+| Tự khóa sau 5 s (`FR-07`) | 30 lần mở cửa | Nguồn 5 V trên Arduino (Jetson cấp qua USB) | 5,0 ± 0,2 s; mở ≤ 0,5 s | `[Điền]` | `[Đạt / Chưa]` |
 | Watchdog mất USB (`NFR-03`) & Ổn định nguồn (`NFR-04`) | 10 lần rút USB; kiểm tra chạy tải | Servo quay chốt mô hình | Tự khóa ≤ 2 s; không reset bo | `[Điền]` | `[Đạt / Chưa]` |
 
 ---
@@ -228,7 +228,7 @@ Hợp nhất giao thức nhị phân theo đặc tả `Smart-Lock-Brain/docs/sma
 Bài tập lớn đã xây dựng hoàn chỉnh cơ sở khảo sát thị trường (13 sản phẩm, chọn Hikvision DS-K1T343MX làm mẫu chuẩn), xác lập kiến trúc phân tầng Jetson Nano – Arduino Uno với đầy đủ cơ sở tính toán phần cứng/MCU và hợp nhất giao thức nhị phân CRC-8 115200 baud.
 
 **Các công việc ưu tiên tiếp theo để hoàn tất nghiệm thu:**
-1. Hoàn thiện cố định mô hình cửa và bó gọn toàn bộ dây nối giữa Jetson Nano, Arduino Uno, MFRC522, MG90S và nút Exit (Tuyết).
+1. Hoàn thiện cố định mô hình cửa và bó gọn toàn bộ dây nối giữa Jetson Nano, Arduino Uno, MFRC522 và MG90S (Tuyết).
 2. Nạp firmware module hóa `SmartLock_Uno_Firmware` và chạy `Smart-Lock-Brain` với `backend: usb` trên Jetson Nano (Khánh, Đức Anh, Nhân).
 3. Triển khai TensorRT FP16 cho 3 file ONNX trên Jetson Nano (Nhân).
 4. Thực hiện đầy đủ bộ phép đo tại Chương 5 (trước và sau hiệu chuẩn ngưỡng $T$, đo FPS, đo 100 lần RFID, đo 8 giờ liên tục) để điền số liệu thật vào báo cáo và slide bảo vệ.

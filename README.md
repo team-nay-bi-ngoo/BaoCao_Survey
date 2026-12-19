@@ -19,4 +19,4 @@ Kho lưu trữ **Tài liệu, Khảo sát thị trường, Báo cáo & Slide** c
 | **Nhân (TV1)** | AI & Thị giác máy tính trên Jetson Nano | FR-01, FR-02, FR-03 |
 | **Khánh (TV2)** | Giao tiếp USB Serial Jetson ↔ Arduino & Độ trễ | FR-05, NFR-01 |
 | **Đức Anh (TV3)** | Module đọc thẻ RFID (MFRC522) & Nhật ký SQLite | FR-04, FR-06 |
-| **Tuyết (TV4)** | Module khóa Servo MG90S, nút Exit & Đấu nối phần cứng | FR-07, NFR-03, NFR-04 |
+| **Tuyết (TV4)** | Module khóa Servo MG90S & Đấu nối phần cứng | FR-07, NFR-03, NFR-04 |
