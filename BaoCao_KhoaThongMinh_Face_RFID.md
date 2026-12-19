@@ -1,4 +1,4 @@
-# BÁO CÁO ĐỒ ÁN MÔN HỌC
+# BÁO CÁO BÀI TẬP LỚN MÔN HỌC
 ## HỆ THỐNG KHÓA CỬA THÔNG MINH XÁC THỰC KHUÔN MẶT VÀ THẺ RFID XỬ LÝ TẠI BIÊN
 
 **Nhóm thực hiện:** `team-nay-bi-ngoo`  
@@ -20,7 +20,7 @@
 ### 1.1. Đặt vấn đề và Mục tiêu tổng thể
 Các hệ thống kiểm soát ra vào thương mại dùng nhận diện khuôn mặt hiện nay (như Suprema, Dahua, Hikvision) thường có firmware đóng, khó tùy biến thuật toán, hoặc có giá thành cao (7–17 triệu đồng). Ngược lại, các giải pháp dựa trên đám mây (Cloud) phụ thuộc Internet và có độ trễ lớn (lên tới ~20,3 s theo khảo sát của Tkauc et al., 2020 [P06]).
 
-**Mục tiêu tổng thể của đề tài** là thiết kế và chế tạo nguyên mẫu thiết bị khóa cửa thông minh cho phép mở khóa bằng **Khuôn mặt (có chống giả mạo) HOẶC Thẻ RFID**, **xử lý hoàn toàn tại chỗ (Edge AI)** trên NVIDIA Jetson Nano (không cần Internet), tách bạch tầng điều khiển chấp hành thời gian thực xuống Arduino Uno, và lưu **nhật ký ra vào bằng SQLite**.
+**Mục tiêu tổng thể của bài tập lớn** là thiết kế và chế tạo nguyên mẫu thiết bị khóa cửa thông minh cho phép mở khóa bằng **Khuôn mặt (có chống giả mạo) HOẶC Thẻ RFID**, **xử lý hoàn toàn tại chỗ (Edge AI)** trên NVIDIA Jetson Nano (không cần Internet), tách bạch tầng điều khiển chấp hành thời gian thực xuống Arduino Uno, và lưu **nhật ký ra vào bằng SQLite**.
 
 ### 1.2. Các thông số mục tiêu cụ thể và Điều kiện đo chuẩn
 Mọi phép đo thực nghiệm đều phải thực hiện **cùng một điều kiện tiêu chuẩn** để đảm bảo tính khách quan:
@@ -68,7 +68,7 @@ Nhóm đã khảo sát **13 sản phẩm** kiểm soát ra vào và khóa cửa 
 | **Tham khảo** | Dahua ASI6214S-D-E1 | Không công bố | 3.000 mặt, 10.000 thẻ 125 kHz, 0,2 s, phát hiện sống, Wiegand/RS-485 | Datasheet giao tiếp đầy đủ / Không có giá |
 
 ### 2.2. Chấm điểm có trọng số và Chốt mẫu tham chiếu
-Nhóm chọn phân khúc **Giá thấp (2,3–3,7 triệu đồng)** vì phù hợp với quy mô nguyên mẫu đồ án và khả năng đối chiếu. Dựa trên bảng chấm điểm có trọng số (thang 0–10):
+Nhóm chọn phân khúc **Giá thấp (2,3–3,7 triệu đồng)** vì phù hợp với quy mô nguyên mẫu bài tập lớn và khả năng đối chiếu. Dựa trên bảng chấm điểm có trọng số (thang 0–10):
 
 | Sản phẩm | Mặt + Thẻ (25%) | Chống giả mạo (20%) | Công bố thông số (20%) | Tín hiệu cửa (20%) | Giá phù hợp (15%) | **Tổng điểm** | **Kết luận** |
 |---|---|---|---|---|---|---|---|
@@ -77,7 +77,7 @@ Nhóm chọn phân khúc **Giá thấp (2,3–3,7 triệu đồng)** vì phù h�
 | Ronald Jack AI06 | 10 | 2 | 6 | 6 | 8 | 6,50 | Tham khảo |
 | Ronald Jack FA110 | 2 | 3 | 6 | 5 | 10 | 4,80 | Tham khảo |
 
-**Kết luận:** **Hikvision DS-K1T343MX** đạt điểm cao nhất (**9,25/10**) và được chọn làm mẫu tham chiếu kiến trúc 7 tầng cho đồ án.
+**Kết luận:** **Hikvision DS-K1T343MX** đạt điểm cao nhất (**9,25/10**) và được chọn làm mẫu tham chiếu kiến trúc 7 tầng cho bài tập lớn.
 
 ---
 
@@ -169,7 +169,7 @@ Hợp nhất giao thức nhị phân theo đặc tả `Smart-Lock-Brain/docs/sma
 ### 4.3. Module 3: Đọc thẻ RFID & Nhật ký SQLite (Phụ trách: Đức Anh — TV3)
 - **Đọc thẻ & Chống lặp:** Arduino đọc thẻ qua SPI (module `rfid_reader.cpp`), hỗ trợ UID độ dài `4, 7, 10 byte`, chống gửi lặp trong `1,5 s` khi người dùng giữ thẻ lâu trên đầu đọc.
 - **Cơ chế Thẻ Master:** Thẻ Master không bao giờ mở khóa; khi quẹt Thẻ Master, Jetson gửi `LOCK` rồi `REGISTER (30 s)` để đăng ký trực tiếp thẻ mới hoặc khuôn mặt mới tại cửa.
-- **Phân tích bảo mật RFID:** Theo nghiên cứu của de Koning Gans et al. (CARDIS 2008 [P08]), thẻ MIFARE Classic có thể bị đọc/nhân bản UID. Do đó trong đồ án, danh sách trắng luôn đặt tập trung tại Jetson (không để Arduino tự quyết định), Thẻ Master được tách riêng, và hệ thống sẵn sàng mở rộng chế độ xác thực 2 yếu tố (Thẻ + Mặt).
+- **Phân tích bảo mật RFID:** Theo nghiên cứu của de Koning Gans et al. (CARDIS 2008 [P08]), thẻ MIFARE Classic có thể bị đọc/nhân bản UID. Do đó trong bài tập lớn, danh sách trắng luôn đặt tập trung tại Jetson (không để Arduino tự quyết định), Thẻ Master được tách riêng, và hệ thống sẵn sàng mở rộng chế độ xác thực 2 yếu tố (Thẻ + Mặt).
 - **Nhật ký SQLite (`FR-06`):** Cài đặt tại `src/access/history.py` lưu vào `access_history.db` với bảng:
   `access_history(id, timestamp, user_name, method ['FACE'|'RFID'|'EXIT_BTN'], uid, decision ['AUTHORIZED'|'DENIED'])`.
 
@@ -225,7 +225,7 @@ Hợp nhất giao thức nhị phân theo đặc tả `Smart-Lock-Brain/docs/sma
 
 ## CHƯƠNG 6. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
 
-Đề tài đã xây dựng hoàn chỉnh cơ sở khảo sát thị trường (13 sản phẩm, chọn Hikvision DS-K1T343MX làm mẫu chuẩn), xác lập kiến trúc phân tầng Jetson Nano – Arduino Uno với đầy đủ cơ sở tính toán phần cứng/MCU và hợp nhất giao thức nhị phân CRC-8 115200 baud.
+Bài tập lớn đã xây dựng hoàn chỉnh cơ sở khảo sát thị trường (13 sản phẩm, chọn Hikvision DS-K1T343MX làm mẫu chuẩn), xác lập kiến trúc phân tầng Jetson Nano – Arduino Uno với đầy đủ cơ sở tính toán phần cứng/MCU và hợp nhất giao thức nhị phân CRC-8 115200 baud.
 
 **Các công việc ưu tiên tiếp theo để hoàn tất nghiệm thu:**
 1. Hoàn thiện cố định mô hình cửa và bó gọn toàn bộ dây nối giữa Jetson Nano, Arduino Uno, MFRC522, MG90S và nút Exit (Tuyết).
